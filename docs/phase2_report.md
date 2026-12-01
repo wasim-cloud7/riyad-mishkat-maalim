@@ -1,3 +1,5 @@
+> **Superseded.** This is the first version (v1, 2026-11-23) of the Phase 2 report. The current results are in `outputs/v3/phase2_riyad/report.md` (v3, 2026-11-30); its numbers differ (for example the sahih Riyad hadith clearly left out of both books is 63 there, 57 here). Kept for the audit trail.
+
 # Phase 2 report - sahih hadith of Riyad as-Saliheen mapped against Mishkat al-Masabih and Ma'alim al-Sunnah
 
 Generated 2026-11-23 | Riyad master numbering = al-Fahl edition 1..1896 | benchmark = sahih according to Albani and/or Arna'ut (either one is enough)

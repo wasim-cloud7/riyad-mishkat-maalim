@@ -1,35 +1,55 @@
-# Decisions and open questions
+# Decisions and open questions (updated 2026-12-01, v3)
 
-## Your standing rules (message of 2026-11-22; they apply to ALL phases, including Ma'alim and Mishkat as the base)
-
-1. **Connectors.** Dropbox for files, GitHub for the whole context (notes, files, everything else), Notion for everything documented (all permissions set to always allow), and "Ummah" for direct hadith references from the six books and Musnad Ahmad.
-2. **Grading benchmark.** Arna'ut's grading equals Albani's: if either grades a hadith sahih, it is sahih, even if the other grades it da'if. The benchmark is sahih according to Albani **and/or** Arna'ut. Still report the sahih, da'if and other counts for each scholar separately and combined, and the numbers must add up. Say whether Mahir al-Fahl grades or only gives the sources' grading (answer: he does not grade systematically; see `phase2_report.md` section 3).
-3. **Wording-difference rule for comparing editions** (your words): "At least one real wording difference is not always a real difference, even though we can have the numbers for At least one real wording difference, At least 3 real wording differences, will be considered a real difference and further more even At least four real wording difference will be considered a real difference if 90% of the wording matches."
-4. **Source-class counts**: in Bukhari and Muslim; outside Bukhari and Muslim; in the six books (siha sitta); outside the six; in Musnad Ahmad only; outside the six and also outside Ahmad; in Muwatta only; outside the six, outside Ahmad and also outside Muwatta.
-5. **Evidence for grading** (your words): "what you already have is arnaut's full grading and those of albani from mishkat but you still don't have albani's full grading for riyad, we're good to use the evidence ladder to speak for those in bukhari muslim and muttafaq ilayhi, aswell and as for those for which albani has a note in mishkat, and the few labelled ones in the albani file, you can search up the internet and if you find a place where a complete grading of albani is present, I'll download the file and upload it here". (The assistant's reading: the supplied al-Risalah file holds no Arna'ut gradings, so only Albani's Mishkat notes, the Sahihayn inference and the labelled hadith of the Albani file were available.)
-6. **Later idea:** Bulugh al-Maram after Mishkat, once everything else is finished.
+Your standing rules, in full, are in `STANDING_RULES.md`. This file lists the decisions that were taken to apply them, who took each one, and what still needs you.
 
 ## Decisions taken
 
 | # | decision | by | date |
 | ---: | --- | --- | --- |
-| 1 | Benchmark = sahih per Albani and/or Arna'ut (either is enough) | you | 2026-11-22 |
-| 2 | Evidence ladder for Albani's grade: Sahihayn attribution, then his label in the Riyad file, then his label on the matching Mishkat entry, else "ungraded" | you (approved) | 2026-11-22 |
-| 3 | Wording rule read as: a real difference needs at least 3 real wording differences when the texts match less than 90%, and at least 4 when they match 90% or more. This is the only reading that keeps both of your clauses meaningful; the full grid is in the Phase 1a report so any other reading can be read off | assistant (please confirm) | 2026-11-23 |
+| 1 | Benchmark = sahih per Albani and/or Arna'ut (either is enough); Arna'ut's grading counts like Albani's | you | 2026-11-22 |
+| 2 | Evidence ladder for Albani's grade: Sahihayn attribution, his label in the Riyad file, his label on the matching Mishkat entry, else "ungraded" | you (approved) | 2026-11-22 |
+| 3 | Wording rule read as: a real difference needs at least 3 real wording differences when the texts match less than 90%, and at least 4 when they match 90% or more (the full grid is in the Phase 1a report so any other reading can be read off) | assistant (please confirm) | 2026-11-23 |
 | 4 | F (al-Fahl, 1 to 1896, no gaps) is the master numbering | assistant | 2026-11-21 |
 | 5 | Hadith are matched by text, not by printed number | assistant | 2026-11-21 |
 | 6 | This repository holds derived files only, not the uploaded books; the Albani footnote column is cut to 200 characters | assistant | 2026-11-23 |
+| 7 | Lenient group L = sahih family + hasan family (li-ghayrihi and similar included); D' = da'if + other verdicts; L + D' + U = whole book, checked in every table | you (rule), assistant (implementation) | 2026-11-25 |
+| 8 | AND / OR regions for every grade group and every pair of target books (in both, in either, left out of both, left out of either, in one not the other, unresolved, 3x3 grids) | you (rule), assistant (list of regions) | 2026-11-25 |
+| 9 | The 16 source categories read as: X.O = in group X and in no other group; X = in X and in at least one other group; BMAO = in Bukhari and Muslim and nothing else; BMA = in Bukhari and Muslim and at least one more; B.P.M.O = in Bukhari and/or Muslim and nothing else; B.P.M = in Bukhari and/or Muslim plus another group. Six groups: B, M, 4S (Abu Dawud, Tirmidhi, Nasa'i, Ibn Majah), MA (Ahmad), MW (Muwatta), OB (everything else) | assistant (please confirm) | 2026-11-29 |
+| 10 | Completion cells P1 to P11 added so that the categories add up to the set (the 16 overlap each other); P11 = no source recorded | assistant | 2026-11-29 |
+| 11 | Arna'ut's grade for a Riyad, Mishkat or Ma'alim entry is the first grade-bearing footnote of the matching Sunan narration (strong or medium text match; a weak match only if that book is in the entry's own sources); where several Sunan narrations match, the most favourable decides; the best and worst footnote are stored | assistant | 2026-11-28 |
+| 12 | Grade classes: sahih, sahih li-ghayrihi, Sahihayn and Sahihayn-inferred = S (strict sahih excludes li-ghayrihi); hasan, hasan li-ghayrihi, jayyid, hasan-sahih = H; shadh, mixed, sahih mursal, conditional grades ("if the narrator is the one", "muhtamal tahsin") and similar = O; da'if and mawdu' = D; no grade found = U | assistant (please confirm) | 2026-11-28 |
+| 13 | Ma'alim's own printed grade and Tirmidhi's own verdict are kept as separate extra voices; they are not part of the benchmark | assistant | 2026-11-28 |
+| 14 | "Masabih" (al-Baghawi's own book) and "Ma'alim al-Sunan" (al-Khattabi) are not counted as source books of an entry | assistant | 2026-11-29 |
+| 15 | Bukhari ta'liq quotations in Mishkat count as source B but not as Sahihayn evidence for grading (3 entries) | assistant | 2026-11-29 |
+| 16 | Scope "all numbered entries" is the primary scope (6,283 Mishkat, 3,373 Ma'alim); the "hadith" scope (entries that open with a narrator) is reported next to it in `*_hadith` folders | assistant | 2026-11-28 |
+| 17 | Broadened IN = IN (same Companion, confirmed or probable) + "other Companion" (status DIFF_COMPANION: the wording matches but the Companion differs). Both numbers are shown side by side everywhere; the strict (same-Companion) numbers stay the headline | you (rule), assistant (definition) | 2026-12-01 |
+| 18 | Match quality of a pair: "words matching" = 2 x matched words / (words of both narrations) and "shorter text found" = matched words / words of the shorter narration (difflib on the first 260 words of each narration); bands 100%, 90-99%, 80-89%, 70-79%, under 70% | assistant (please confirm) | 2026-12-01 |
+| 19 | "Source numbering" read as the Bukhari/Muslim hadith numbers (and the numbers of Abu Dawud, Tirmidhi, Nasa'i, Ibn Majah, Ahmad, Hakim, Ibn Hibban when both sides carry the same code) printed by Riyad (al-Fahl's takhrij) and Ma'alim; Mishkat prints none, so numbering is compared only for Riyad against Ma'alim | assistant (please confirm) | 2026-12-01 |
+| 20 | Companion relation: same / not readable on one side / other / "via kin" (one entry names its Companion only through a son or grandson, "from his father"; possibly the same Companion). The via-kin pairs are counted with the other-Companion matches | assistant | 2026-12-01 |
+| 21 | Every AND count has its OR counterpart: in both / in either, left out of both / of either, unresolved in both / in either, in neither / missing from at least one, other-Companion in both / in either; in the strict and the broadened view | you (rule), assistant (list of pairs) | 2026-12-01 |
+| 22 | The whole book (ALL) is analysed next to the sahih set in every table, 16-category profile and list (`all__...` files) | you (rule) | 2026-12-01 |
 
 ## Open: needs you
 
-1. **Arna'ut's gradings.** The al-Risalah file you uploaded has the text without his footnotes. Upload the footnoted edition (Riyad as-Saliheen, tahqiq Shu'ayb al-Arna'ut, Mu'assasat al-Risalah, with takhrij) as PDF or Shamela text and his grade can be read for every hadith.
-2. **A complete Albani grading of Riyad.** None was found online (searches turned up only generic archive.org scans that I could not verify, so there is no link to give). If you find one and upload it, the 160 ungraded hadith and the inferred grades get replaced by his own.
-3. **Two grading conflicts** (Albani's explicit label against a Bukhari/Muslim attribution). Both stay sahih in the combined count because the Sahihayn side is sahih: F#947 (Amr ibn al-As, "when you bury me ...", Muslim; Albani: da'if) and F#1021 (Abu al-Darda, the first ten verses of al-Kahf; Albani: first narration sahih, second shadh).
-4. **Wording rule.** Confirm the reading in decision 3, or tell me another.
-5. **Repository visibility.** The repository is public. Make it private in GitHub settings if you prefer.
-6. **Musnad Ahmad** is not available in the Ummah tool, so classes 5 to 8 of the source counts rest on the attributions printed in Riyad, Mishkat and Ma'alim.
-7. **Residual error.** About 10% of the 111 sahih hadith clearly left out of Mishkat probably have a counterpart (long hadith containing the excerpt, other Companions' wording). A final pass at the level of the matn would shrink the unresolved group; say if you want it before the quoted numbers are final.
+1. **The 16 categories (decision 9).** Tell me if any definition should read differently, for example if "B" should mean "in Bukhari, whether or not elsewhere" (I read it as "in Bukhari and also elsewhere" because you paired it with B.O = Bukhari only). If you prefer the other reading, all counts can be re-derived from `master.csv` without re-matching: B(any) = B.O + B(with others).
+2. **Grade classes (decision 12).** The placement of shadh, mursal, jayyid, hasan-sahih and the conditional grades is my default. Tell me if any should move (for example jayyid to sahih, or the conditional grades to da'if).
+3. **Footnoted Arna'ut edition of Riyad.** The al-Risalah file has the text without his footnotes, so his side rests on the Sunan editions and the Sahihayn inference; 165 Riyad hadith have no Arna'ut evidence. If the footnoted Riyad edition is in your Drive library (or you can add it) his grade can be read for every hadith. Stage 2 will also read the Musnad Ahmad edition from your Drive.
+4. **Two grading conflicts** (Albani's explicit label against a Bukhari/Muslim attribution). Both stay sahih in the combined count because the Sahihayn side is sahih: F#947 (Amr ibn al-As, "when you bury me ...", Muslim; Albani: da'if) and F#1021 (Abu al-Darda, the first ten verses of al-Kahf; Albani: first narration sahih, second shadh).
+5. **Wording rule.** Confirm the reading in decision 3, or tell me another.
+6. **Repository visibility.** The repository is public. Make it private in GitHub settings if you prefer.
+7. **Extra grading voices (Stage 2).** Your "Sahih Hadith" folder holds collections by Albani (Sahih al-Jami', Silsila Sahiha, Mawsu'a), Azami, Anani, Samih, Muqbil, Hassani, Muqhim, Mahir al-Fahl's Muntakhab and others. Proposal: keep Albani + Arna'ut as the benchmark in every table, add each extra scholar as its own column, and add a "wide benchmark" (the most favourable of all voices) next to it. Say if you want the wide benchmark to replace the main one instead.
+8. **Entries with no recorded source.** 31 Mishkat and 10 Ma'alim entries print no source at all (cell P11). Reading Bukhari, Muslim and Ahmad from your Drive will let me look them up by text.
+9. **Source numbering (decision 19).** Is "the source numbering" the Bukhari/Muslim numbers printed in Riyad's takhrij and in Ma'alim? If you meant something else (for example the numbering of Mishkat or of the printed Riyad editions), say which and I will re-derive it from `master.csv`.
+10. **Which view is the headline?** The tables lead with the strict (same-Companion) IN and show the broadened IN beside it. Other-Companion matches are mostly looser in wording (about 80% or more of them have under 70% of the words lining up), so I kept them as a separate family layer. Say if the broadened IN should lead instead, or if a still wider family layer (lower similarity across Companions) should be added.
+11. **Wording bands (decision 18).** The bands count plain words of the two narrations. If you want the percentage on another basis (for example whole entries including the takhrij lines, or rare-word weighted), say so.
+
+## Known limits (not questions)
+
+- Matching is by text; the "unresolved" group is the only one that can still move into "in" (see METHOD.md and CROSSCHECK_LEFT_OUT.md).
+- Tirmidhi's Drive edition has no Arna'ut grades, so Arna'ut's voice is missing where a hadith is only in Tirmidhi.
+- Nasa'i's numbering differs between editions; matching is by text, so this does not affect the counts.
+- Musnad Ahmad membership comes from the printed attributions until the Ahmad edition from your Drive has been read.
 
 ## Next
 
-Phase 3 (Ma'alim as the base against Riyad and Mishkat) and Phase 4 (Mishkat as the base against Riyad and Ma'alim) reuse the statuses already computed in all six directions; they need the Phase 2 evidence ladder for grading each base book's hadith.
+Stage 2: read the Bukhari, Muslim, Musnad Ahmad and Sahih Hadith collections from your Drive (PDFs without a text layer by vision), add each grader as a column, resolve the P11 entries, re-run Phases 2 to 4, then Phase 1 with the lenient group and the 16 categories, then the future phases (Adab al-Mufrad, Lu'lu wal-Marjan, Bulugh al-Maram).

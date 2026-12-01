@@ -47,6 +47,45 @@ What was done, in order, and every problem found with how it was handled. Dates 
 | 13 | Hand spot-checks suggested up to ~10% of the 111 clearly-left-out-of-Mishkat hadith might have a counterpart | uncertainty about the headline lists | systematic rare-word cross-check of the 111 and 335 (`docs/CROSSCHECK_LEFT_OUT.md`): no counterpart found; two same-topic neighbours noted (F#240, F#1634) |
 | 14 | A report named `phase2_report.txt` instead of `.md` | wrong file name in a note | corrected in the repository, Dropbox and Notion |
 
+## 2026-11-25 to 2026-11-29: v2 (your rules of 25 and 27 November)
+
+15. Read your Google Drive library: found the Arna'ut-graded Sunan editions (Abu Dawud, Tirmidhi, Nasa'i, Ibn Majah) in "Siha Sitta" and parsed all four from the page-delimited text into per-hadith records with footnote grades (19,272 hadith: Abu Dawud 5,232 of 5,274; Ibn Majah 4,337 of 4,341; Nasa'i 5,757 of 5,758; Tirmidhi 3,946 of 3,956; Tirmidhi has no editor grades) (`hm_sunan.py`).
+16. Matched every Riyad, Mishkat and Ma'alim entry to the Sunan hadith by text and took Arna'ut's footnote grade as his voice (rung N2), with Sahihayn inference as N1 (`hm_sunan_match.py`, `hm_masters.py`).
+17. Built a generic counting engine for all standing rules (grade groups S, H, L, D', U; AND/OR regions; 16 source categories and completion cells; remaining entries; list files) and ran it for Phase 2 (Riyad base), Phase 3 (Ma'alim base) and Phase 4 (Mishkat base), each for "all" and, for Mishkat and Ma'alim, "hadith" scope (`hm_engine.py`, `hm_report.py`, `hm_run_phase.py`). 81 reconciliation checks per run, all passed.
+18. Found 93 Mishkat entries with no recorded source and rewrote the Mishkat attribution parser (`hm_sources.py`): sentence-by-sentence reading, a longer verb list, plural coverage, continuation inheritance, ta'liq handling, a cross fallback. Cell P11 fell to Mishkat 31, Ma'alim 10, Riyad 0.
+19. Independent recount of all 16 categories and the grade groups from each `master.csv` (`hm_verify.py`): passed for all five runs.
+20. Renamed the list files to real book names (`sahih+hasan__in_mishkat.txt` and so on) and added `lists/INDEX.md`; saved your rules verbatim in `STANDING_RULES.md`.
+
+### Problems found in this stretch and how they were handled
+
+| # | problem | effect | handling |
+| ---: | --- | --- | --- |
+| 15 | Mishkat verb list lacked "أخرجه", "زاد", "وكذا", "للترمذي" as one word and had typos ("ماجهيييييي", "الدراقطني") | 93 entries with no source | verb list and name variants extended |
+| 16 | First fix used a lookbehind that lost "برواية" attributions | about 40 "Sharh al-Sunnah / other" attributions lost | prefix letters allowed before "رواية" |
+| 17 | The name "الخطيب" matched "الخطيب التبريزي" in page-header text | wrong "other books" source on entries 2222 and 4627 | name removed |
+| 18 | Punctuation was stripped before sentence cutting, so a name after a verb bled into the next sentence | a negated "لا في كتاب الحميدي" counted as a source | sentences marked before normalisation |
+| 19 | Cutting at « » split "رواه في «شرح السنة»" | lost attributions | only . : ; ؛ cut sentences |
+| 20 | A negation guard on "لا / ولا" removed valid sources ("ولا ينام قلبي رواه الترمذي") | lost attributions | guard reduced to لم / ولم / ليس / وليس / لن and only for "found in" verbs |
+| 21 | Head-name rule read "قال الإمام أحمد" and "مالك لا تطلب" as sources | false A / MAL | bare مسلم / أحمد / مالك are ignored as heads |
+| 22 | "أبو عوانة" was read as an "other book" for Riyad 1431 | changed a Riyad stream | removed; Riyad streams verified unchanged |
+| 23 | Early list files used Y / Z placeholders | hard to read | renamed with real book names plus INDEX.md |
+
+## 2026-11-30 to 2026-12-01: v3 (your messages of 30 November)
+
+21. Checked what the data supports for the new requests: the matching statuses already hold the other-Companion matches (DIFF_COMPANION), every matched pair has word-overlap metrics, and Bukhari/Muslim numbers exist for Riyad (al-Fahl's takhrij) and Ma'alim (reference codes) but not for Mishkat.
+22. Wrote `hm_quality.py`: for every matched pair the word-match percentages (both texts / shorter text), the Companion relation and the source-number relation; saved in `quality_all.pkl`.
+23. Extended the counting engine (`hm_engine.py`): four states per target (IN, other Companion, weaker, left out), broadened IN, the missing AND/OR counterparts (unresolved in both, missing from at least one, other-Companion in both / either), a 4x4 grid, AND/OR counts for the two scholars, quality tables per group, broad "remaining" entries, list files for the whole book and for the new regions, and `in_quality_<book>.csv` (every pair with both texts). Reports and workbooks rewritten (`hm_report.py`).
+24. Re-ran Phases 2, 3 and 4 (all numbered entries) and the hadith-only versions of 3 and 4: 453 reconciliation checks each, no failure. Rewrote `hm_verify.py` to recount the 16 categories, grade groups, four states, all AND/OR regions, word-match bands and Companion relations independently from the CSV files: 257 comparisons, all pass.
+25. Sampled 12 other-Companion pairs of Riyad against Mishkat by hand: nine were genuine text-family matches (the same words told by another Companion), one shared a supplication that sits inside a longer hadith, and two were same-Companion pairs where the Mishkat entry names the narrator's son ("Mutarrif from his father"). This led to the "via kin" Companion class.
+
+### Problems found in this stretch
+
+| # | problem | effect | handling |
+| ---: | --- | --- | --- |
+| 24 | Entries naming their Companion only through a son ("Mutarrif from his father") were read as "other Companion" | a same-Companion pair counted as other-Companion | new relation "via kin", counted with the other-Companion group but flagged (0 to 19 pairs per direction) |
+| 25 | The label "100% (identical wording)" was printed for the "shorter text found" bands too | misleading | band labels now differ for the two measures |
+| 26 | A rounded percentage in the CSV could straddle a band edge | independent recount could differ | the CSV also carries the unrounded fractions used for the bands |
+
 ## Still open
 
-See `DECISIONS_AND_OPEN_QUESTIONS.md`: Arna'ut's footnoted edition, a complete Albani grading, two grading conflicts (F#947, F#1021), the repository visibility, and Phases 3 and 4.
+See `DECISIONS_AND_OPEN_QUESTIONS.md`: the 16-category reading, grade-class placement, the meaning of "source numbering", the broadened IN as headline or not, wording bands, a footnoted Arna'ut Riyad edition, the two grading conflicts (F#947, F#1021), the wording rule, repository visibility, the extra grading voices and Stage 2.

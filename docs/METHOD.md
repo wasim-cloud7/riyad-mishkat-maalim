@@ -1,3 +1,5 @@
+> **Superseded.** This is the method of the first version. The current method is `METHOD_V3.md` (four states, grade classes, Arna'ut's Sunan gradings, 16 categories, AND/OR regions, quality of the matches).
+
 # Method
 
 ## 1. Texts and numbering

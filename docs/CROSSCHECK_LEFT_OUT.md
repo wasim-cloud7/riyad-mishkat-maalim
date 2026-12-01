@@ -1,3 +1,5 @@
+> **v1 numbers.** This cross-check was run on the first-version lists (111 and 335 sahih Riyad hadith clearly left out). The v3 lists are different sets; the method (rare-word search of each left-out hadith in the other book) is unchanged and can be rerun with `scripts/crosscheck_left_out.py`.
+
 # Cross-check of the "clearly left out" lists (24 Nov 2026)
 
 Lists checked: the 111 sahih Riyad hadith classed as clearly left out of Mishkat and the 335 classed as clearly left out of Ma'alim
