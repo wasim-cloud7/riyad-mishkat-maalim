@@ -7,7 +7,7 @@ import json
 import os
 import sys
 
-OUT = "/home/claude/outputs/v2/"
+OUT = os.environ.get("HM_OUT", "/home/claude/outputs/v4/")
 GRP = {"B": "B", "M": "M", "D": "4S", "T": "4S", "N": "4S", "J": "4S", "A": "MA", "MAL": "MW"}
 CAT = ["B.O", "B", "M.O", "M", "BMA", "BMAO", "B.P.M.O", "B.P.M", "4S.O", "4S", "MW.O", "MW", "MA.O", "MA", "OB.O", "OB"]
 CLS = {"ALL": None, "S": {"S"}, "H": {"H"}, "L": {"S", "H"}, "D": {"D"}, "O": {"O"}, "DO": {"D", "O"}, "U": {"U"}, "DOU": {"D", "O", "U"}}

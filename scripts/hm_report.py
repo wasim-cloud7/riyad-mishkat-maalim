@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write report.md and workbook.xlsx for one engine run (see hm_engine.run).  Run through hm_run_phase.py   (v3)"""
+"""Write report.md and workbook.xlsx for one engine run (see hm_engine.run).  Run through hm_run_phase.py   (v4)"""
 import collections
 import re
 import sys
@@ -39,7 +39,12 @@ def write_report(NUM, REG_NAME, path):
     reg = NUM["regions"]
     L = []
     A = L.append
-    A(f"# {B} as base: mapping against {y} and {z}  (v3, all standing rules)\n")
+    wide = NUM.get("classfield", "class") != "class"
+    A(f"# {B} as base: mapping against {y} and {z}  (v4, all standing rules" + (", WIDE benchmark" if wide else "") + ")\n")
+    if wide:
+        A("**This is the WIDE-benchmark variant.** The grade classes below are the most favourable verdict of Albani, Arna'ut AND the extra voices (Azami, Muqbil's two books, Suhaib, Mahir, and Ma'alim's own "
+          "printed grade). A collection that prints no grade per hadith (Suhaib, Mahir, an unlabelled Muqbil entry) counts only as *lenient* (hasan or better), never as strict sahih. "
+          "The main run (Albani + Arna'ut only) is the reference; this variant shows how much the picture moves when every grader we hold is allowed to speak.\n")
     A(f"Generated {NUM['generated']} - scope: {'all numbered entries' if NUM['scope'] == 'all' else 'hadith entries only (continuation lines removed)'} - {N} entries. "
       f"Benchmark = Albani and/or Arna'ut (the most favourable of the two decides). L = sahih family + hasan family (lenient); D' = da'if + other verdicts; U = ungraded; **L + D' + U = whole book**.\n")
     A("**What is in this report (your messages of 30 Nov 2026):** (1) every table has a column ALL (the whole book) next to sahih (S), hasan (H), lenient (L), da'if + other (D'), ungraded (U) and DOU "
@@ -55,7 +60,9 @@ def write_report(NUM, REG_NAME, path):
         rows.append([nm] + [d[x] for x in CLASSES] + [d["S"] + d["H"], d["D"] + d["O"], sum(d.values())])
     A(md(["voice", "S sahih fam.", "H hasan fam.", "O other", "D da'if", "U ungraded", "L = S+H", "D' = D+O", "total"], rows))
     A(f"Strict sahih (excluding li-ghayrihi) in the combined view: {NUM['strict_sahih_combined']}. Evidence rungs - Albani: {NUM['rungs']['albani_rung']}; Arna'ut: {NUM['rungs']['arnaut_rung']}. "
-      f"(A2 Albani's Riyad file, A3 Albani's Mishkat label, A1 Sahihayn-inferred, N2 Arna'ut footnote in the Sunan editions, N1 Sahihayn-inferred, A0/N0 no evidence.)\n")
+      f"(Albani: A2 his Riyad file, A3 his Mishkat label, A4 his printed grade in Sahih al-Jami' by text match, A5 inclusion in his Silsila Sahiha, A1 Sahihayn-inferred. "
+      f"Arna'ut: N2 his footnote on the matching narration in the Sunan editions (Abu Dawud, Ibn Majah, Nasa'i, Tirmidhi), N3 his footnote on the matching narration in Musnad Ahmad, N1 Sahihayn-inferred. "
+      f"A0/N0 = no evidence.)\n")
     A("Families per scholar:\n")
     fam = NUM["families"]
     allf = sorted({f for d in fam.values() for f in d}, key=lambda f: -sum(d.get(f, 0) for d in fam.values()))
@@ -64,6 +71,31 @@ def write_report(NUM, REG_NAME, path):
     A("The two scholars, AND and OR (by both = the same class from Albani AND Arna'ut; by either = at least one of them):\n")
     so = NUM["scholar_and_or"]
     A(md(["class", "Albani", "Arna'ut", "both (AND)", "either (OR)", "only Albani", "only Arna'ut"], [[k, v["Albani"], v["Arna'ut"], v["both (AND)"], v["either (OR)"], v["only Albani"], v["only Arna'ut"]] for k, v in so.items()]))
+    A("### 1b. The extra voices and the wide benchmark (v4)\n")
+    A("Besides Albani and Arna'ut the Drive library holds other graders. Each was matched to the hadith by text (strong or medium matches only). **Explicit grade**: Azami (printed grade per hadith), Muqbil "
+      "(two books; his sentence 'this hadith is sahih / hasan'), Ma'alim's own printed grade lines. **Inclusion only**: Suhaib (his 'sahih' covers sahih and hasan, and he marks the few weak ones '(da'if)'), "
+      "Mahir's selection, and Muqbil entries without a grade sentence - inclusion counts as *lenient* (L), never as strict sahih. These voices are NOT part of the Albani/Arna'ut benchmark above; they feed the "
+      "wide benchmark below (the most favourable verdict of all voices).\n")
+    vs = NUM.get("voices", {})
+    if vs:
+        rows = []
+        for v, d in vs.items():
+            rows.append([v, d["entries"], "inclusion" if d["inclusion_only"] else "explicit grade"] + [d["classes"][x] for x in CLASSES] + [d["agree_with_combined"], d["voice_lifts_combined_to_L"], d["voice_da_if_while_combined_L"]])
+        A(md(["voice", "entries matched", "kind"] + [f"{x}" for x in CLASSES] + ["same class as benchmark", "lifts a benchmark D/O/U into L", "says da'if where benchmark has L"], rows))
+        A("(For an inclusion voice the class H means 'included = lenient', and 'same class as benchmark' means the benchmark also has the hadith in L. 'Lifts' counts entries the benchmark leaves in D, O or U that this voice puts in S/H.)\n")
+    w = NUM["wide"]
+    cc_ = NUM["classes"]["combined"]
+    A(md(["benchmark"] + CLASSES + ["L = S+H", "D' = D+O", "total"],
+         [["Combined Albani/Arna'ut"] + [cc_[x] for x in CLASSES] + [cc_["S"] + cc_["H"], cc_["D"] + cc_["O"], sum(cc_.values())],
+          ["WIDE (all voices, most favourable)"] + [w["classes"][x] for x in CLASSES] + [w["L"], w["DO"], w["total"]]]))
+    A("Movement from the benchmark to the wide benchmark: " + (", ".join(f"{k} {v}" for k, v in w["moves_from_combined"].items()) or "none") + f". Entries with at least one extra voice (not counting Ma'alim's own): {w['entries_with_any_extra_voice']}; "
+      f"entries with no voice of any kind: {w['entries_with_no_voice_at_all']}; entries the benchmark leaves ungraded but a voice speaks for: {w['ungraded_by_benchmark_but_voiced']}.\n")
+    ac = NUM.get("albani_conflicts")
+    if ac:
+        A(f"Albani's own sources disagree (e.g. his Mishkat label vs his Sahih al-Jami' grade) on {ac['entries']} hadith of this book; class sets: " + ", ".join(f"{k} {v}" for k, v in ac["by_class_set"].items()) +
+          ". The benchmark takes the first source of the ladder (A2 > A3 > A4 > A5 > A1); every conflict is listed in `lists/albani_source_conflicts.txt`.\n")
+    if NUM.get("voice_disagreement_entries") is not None:
+        A(f"Hadith on the other side of the lenient line from the benchmark according to some voice: {NUM['voice_disagreement_entries']} (`lists/extra_voices_disagree_with_benchmark.txt`).\n")
     # ------------------------------------------------------------- 2 pair types
     A("## 2. Albani vs Arna'ut on the same hadith (pair types)\n")
     pm = NUM["pair_matrix_class(Albani rows x Arna'ut cols)"]
@@ -206,18 +238,21 @@ def write_workbook(NUM, GR, regions, rem, prof_all, prof_reg, disagree, R, REG_N
 
     ws = wb.add_worksheet("README")
     ws.set_column(0, 0, 150, W)
-    lines = [f"Base: {SHORT[NUM['base']]} ({NUM['n']} entries; scope {NUM['scope']}); targets {SHORT[Y]} and {SHORT[Z]}; generated {NUM['generated']}. Version v3.",
+    lines = [f"Base: {SHORT[NUM['base']]} ({NUM['n']} entries; scope {NUM['scope']}); targets {SHORT[Y]} and {SHORT[Z]}; generated {NUM['generated']}. Version v4" + (" - WIDE benchmark variant." if NUM.get("classfield", "class") != "class" else "."),
              "Benchmark: Albani and/or Arna'ut; the most favourable verdict decides. Classes: S sahih family (sahih, sahih li-ghayrihi, Sahihayn, inferred from Sahihayn), H hasan family (hasan, hasan li-ghayrihi, jayyid, hasan-sahih), "
              "O other (shadh, mursal, layyin, conditional), D da'if/mawdu, U ungraded/awaiting action.",
              "L = S + H (lenient). D' = D + O. DOU = D + O + U (everything not L). L + D' + U = the whole set. ALL = the whole book.",
              "Rungs: A2 = Albani's own label in his Riyad file; A3 = Albani's label on the matching Mishkat entry (or the entry's own label in Mishkat); A1 = Sahihayn-inferred. "
-             "N2 = Arna'ut's footnote grade on the matching narration in the Abu Dawud / Ibn Majah / Nasa'i editions (Risalah); N1 = Sahihayn-inferred. Tirmidhi's own verdicts are kept separate (not Arna'ut).",
+             "A4 = Albani's printed grade in Sahih al-Jami' (text match); A5 = inclusion in his Silsila Sahiha (sahih unless the closing verdict reads hasan). "
+             "N2 = Arna'ut's footnote grade on the matching narration in the Abu Dawud / Ibn Majah / Nasa'i / Tirmidhi editions (Risalah); N3 = his footnote on the matching narration in Musnad Ahmad (Risalah); N1 = Sahihayn-inferred. "
+             "Tirmidhi's own verdicts are kept separate (not Arna'ut). Extra voices (Azami, Muqbil x2, Suhaib, Mahir, Ma'alim's own grade) are shown per hadith and in the Voices sheet; the wide benchmark = most favourable of all voices "
+             "(an inclusion-only collection counts as lenient, never as strict sahih).",
              "States against a target: IN = same hadith, same Companion (IN_CONFIRMED or IN_PROBABLE); FAM = 'other Companion': the wording matches but the Companion differs (DIFF_COMPANION); "
              "UNRES = weaker resemblance (UNCERTAIN); OUT = NOT_IN. Strict view: UNRES = FAM + weaker. BROAD IN = IN + FAM.",
              "Match quality: words matching % = 2*matched/(words of both narrations); shorter text found % = matched/words of the shorter narration; source numbers compare the Bukhari/Muslim (and other) numbers printed by Riyad and Ma'alim.",
              "16 categories: " + "; ".join(f"{k} = {v}" for k, v in CAT16_DEF.items()),
              "Completion cells P1..P11 are disjoint and always sum to the set size: " + "; ".join(f"{k} = {v}" for k, v in PART_DEF.items()),
-             "Sheets: Grades, Scholars_AND_OR, PairTypes, States4, AND_OR, Regions, Grid3x3, Grid4x4, IN_quality, Cat16, Cat16_by_set, Patterns, Members, Remaining, Checks, Disagreements, Master."]
+             "Sheets: Grades, Voices, Scholars_AND_OR, PairTypes, States4, AND_OR, Regions, Grid3x3, Grid4x4, IN_quality, Cat16, Cat16_by_set, Patterns, Members, Remaining, Checks, Disagreements, Master."]
     for i, l in enumerate(lines):
         ws.write(i, 0, l, W)
 
@@ -231,6 +266,25 @@ def write_workbook(NUM, GR, regions, rem, prof_all, prof_reg, disagree, R, REG_N
     allf = sorted({f for d in fam.values() for f in d}, key=lambda f: -sum(d.get(f, 0) for d in fam.values()))
     r = table(ws, r, "Families per voice", ["family", "Albani", "Arna'ut", "Combined"], [[f, fam["albani_family"].get(f, 0), fam["arnaut_family"].get(f, 0), fam["combined_family"].get(f, 0)] for f in allf])
     r = table(ws, r, "Evidence rungs", ["rung", "count"], [[f"Albani {k}", v] for k, v in NUM["rungs"]["albani_rung"].items()] + [[f"Arna'ut {k}", v] for k, v in NUM["rungs"]["arnaut_rung"].items()])
+
+    ws = wb.add_worksheet("Voices")
+    ws.set_column(0, 0, 40)
+    r = 0
+    vs = NUM.get("voices", {})
+    r = table(ws, r, "Extra voices: entries matched and their classes (inclusion voices: H = included = lenient)", ["voice", "entries", "kind"] + CLASSES + ["same class as benchmark", "lifts D/O/U into L", "da'if where benchmark has L"],
+              [[v, d["entries"], "inclusion" if d["inclusion_only"] else "explicit grade"] + [d["classes"][x] for x in CLASSES] + [d["agree_with_combined"], d["voice_lifts_combined_to_L"], d["voice_da_if_while_combined_L"]] for v, d in vs.items()])
+    for v, d in vs.items():
+        m_ = d["combined_class_x_voice_class"]
+        r = table(ws, r, f"{v}: benchmark class (rows) x voice class (columns)", ["benchmark \\ voice"] + CLASSES, [[a] + [m_[a][b] for b in CLASSES] for a in CLASSES])
+    w = NUM["wide"]
+    cc_ = NUM["classes"]["combined"]
+    r = table(ws, r, "Benchmark vs wide benchmark", ["benchmark"] + CLASSES + ["L=S+H", "D'=D+O", "total"],
+              [["Combined Albani/Arna'ut"] + [cc_[x] for x in CLASSES] + [cc_["S"] + cc_["H"], cc_["D"] + cc_["O"], sum(cc_.values())],
+               ["WIDE (all voices)"] + [w["classes"][x] for x in CLASSES] + [w["L"], w["DO"], w["total"]]])
+    r = table(ws, r, "Moves from benchmark class to wide class", ["move", "entries"], [[k, v] for k, v in w["moves_from_combined"].items()])
+    ac = NUM.get("albani_conflicts", {"entries": 0, "by_class_set": {}, "by_primary_rung": {}})
+    r = table(ws, r, "Entries where Albani's own sources disagree", ["measure", "entries"], [["total", ac["entries"]]] + [[f"class set {k}", v] for k, v in ac["by_class_set"].items()] +
+              [[f"primary rung {k}", v] for k, v in ac["by_primary_rung"].items()])
 
     ws = wb.add_worksheet("Scholars_AND_OR")
     ws.set_column(0, 0, 34)
@@ -351,13 +405,13 @@ def write_workbook(NUM, GR, regions, rem, prof_all, prof_reg, disagree, R, REG_N
 
     def rowvals(r):
         out = [r["id"], ident(r), where(r), r["_c"], r["lenient"], r["combined_family"], r["albani_family"], r["albani_rung"], clean(r["albani_raw"]), r["arnaut_family"], r["arnaut_rung"], r["arnaut_raw"],
-               r["pair"], ",".join(r["sources"]), part_of(r["_f"]), ",".join(k for k, v in cat16(r["_f"]).items() if v)]
+               r["pair"], r["wide_class"], "; ".join(f"{k}: {v[0]}" for k, v in r["extra_voices"].items()), ",".join(r["sources"]), part_of(r["_f"]), ",".join(k for k, v in cat16(r["_f"]).items() if v)]
         for T_ in (Y, Z):
             q = r["q_" + T_]
             out += [r["status_" + T_], r["id_" + T_], st4(r, T_), round(100 * q["both"], 1) if q else "", round(100 * q["exc"], 1) if q else "", q["cmp"] if q else "", q["num"] if q else ""]
         out += [r["kind"], " ; ".join(r["sunan_matches"]), clean(r["text"])]
         return out
-    mh = ["id", "label", "where", "class", "lenient", "combined", "albani", "albani rung", "albani raw", "arnaut", "arnaut rung", "arnaut raw", "pair", "sources", "cell", "categories"]
+    mh = ["id", "label", "where", "class", "lenient", "combined", "albani", "albani rung", "albani raw", "arnaut", "arnaut rung", "arnaut raw", "pair", "wide class", "extra voices", "sources", "cell", "categories"]
     for T_ in (Y, Z):
         mh += [f"status {SHORT[T_]}", f"id {SHORT[T_]}", f"state {SHORT[T_]}", f"words matching % {SHORT[T_]}", f"shorter found % {SHORT[T_]}", f"Companion {SHORT[T_]}", f"numbers {SHORT[T_]}"]
     mh += ["kind", "Sunan matches", "text"]

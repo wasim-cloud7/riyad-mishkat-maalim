@@ -40,7 +40,9 @@ def fam_label(lbl):
         return "SAHIHAYN"
     if any(w in s for w in ("موضوع", "باطل", "لا اصل", "لا أصل", "لاأصل")):
         return "MAWDU"
-    if any(w in s for w in ("ضعيف", "واه", "منكر")):
+    # NB "واه" (very weak) must be a whole word: as a substring it also matches inside "شواهد" ("صحيح بشواهده" / "حسن لشواهده" are sahih / hasan li-ghayrihi,
+    # not da'if).  Fixed 2026-12-04; the v1-v3 outputs had counted 2 Riyad and 7 Mishkat entries wrongly as da'if because of it.
+    if any(w in s for w in ("ضعيف", "منكر")) or re.search(r"(?<![ء-ي])واه(?![ء-ي])", s):
         return "DAIF"
     if "شاذ" in s and "صحيح" in s:
         return "MIXED"
@@ -55,7 +57,7 @@ def fam_label(lbl):
             return "SAHIH_LIGHAYRIHI"
         return "SAHIH"
     if "حسن" in s:
-        if any(w in s for w in ("لغيره", "لشاهد", "بشواهد", "بما قبله")):
+        if any(w in s for w in ("لغيره", "لشاهد", "بشواهد", "لشواهد", "بما قبله")):
             return "HASAN_LIGHAYRIHI"
         return "HASAN"
     if "جيد" in s:

@@ -21,9 +21,11 @@ import re
 import sys
 
 sys.path.insert(0, "/home/claude/scripts")
+from phase2_build import DAIF_SET, HASAN_SET, OTHER_SET, SAHIH_SET  # noqa: E402
 
 D = "/home/claude/work/data/"
-OUTROOT = "/home/claude/outputs/v2/"
+OUTROOT = os.environ.get("HM_OUT", "/home/claude/outputs/v4/")
+MASTERS = os.environ.get("HM_MASTERS", D + "masters_v4.pkl")
 SHORT = {"riyad": "Riyad", "mishkat": "Mishkat", "maalim": "Ma'alim"}
 SUN4 = {"D", "T", "N", "J"}
 SIX = {"B", "M", "D", "T", "N", "J"}
@@ -59,6 +61,16 @@ CMPREL = [("same", "same Companion"), ("unknown", "Companion not readable on one
           ("via_kin", "names differ, but one entry names its Companion only through his son/grandson ('from his father/grandfather'): possibly the same Companion")]
 REL = [("identical", "identical wording (100%)"), ("excerpt", "one text is an excerpt of the other (the shorter is 95%+ inside the longer)"),
        ("close", "close wording (70%+ of all words line up in order)"), ("loose", "looser (matched mainly on rare words or on part of the text)")]
+
+
+def fcls(f):
+    """class letter of a grade family (inclusion-only voices count as lenient = H)"""
+    return "H" if f == "INCLUDED_L" else "S" if f in SAHIH_SET else "H" if f in HASAN_SET else "D" if f in DAIF_SET else "O" if f in OTHER_SET else "U"
+
+
+def albani_conflict(r):
+    """Albani's different sources (A2 Riyad file / A3 Mishkat label / A4 Sahih al-Jami' / A5 Silsila Sahiha) give different classes"""
+    return len({fcls(f) for k, f in r.get("albani_alts", [])}) > 1
 
 
 def band_of(v):
@@ -178,6 +190,8 @@ def header(r, ynames):
         ex = "\n   extra voices: " + "; ".join(f"{k}: {v[0]} «{clean(v[1])}»" for k, v in r["extra_voices"].items())
     if r.get("tirmidhi_own"):
         ex += "\n   Tirmidhi's own verdict on matched narration: " + "; ".join(f"T{n}: {v or '-'}" for n, v in r["tirmidhi_own"])
+    if albani_conflict(r):
+        ex += "\n   Albani's own sources disagree: " + "; ".join(f"{k} {f}" for k, f in r["albani_alts"])
     return (f"[{ident(r)}] {where(r)}\n   {gr}\n   Sources: {','.join(r['sources']) or '-'} | cell {part_of(r['_f'])} | {st}{ex}")
 
 
@@ -209,7 +223,7 @@ def write_list(path, title, intro, rows, ynames, label, closest=None):
 
 
 def run(base, ynames, phase_no, scope="all", write_lists=True, clsfield="class"):
-    rows_all = pickle.load(open(D + "masters_v2.pkl", "rb"))
+    rows_all = pickle.load(open(MASTERS, "rb"))
     QQ = pickle.load(open(D + "quality_all.pkl", "rb"))
     M = {k: {r["id"]: r for r in v} for k, v in rows_all.items()}
     for k, v in rows_all.items():
@@ -222,7 +236,7 @@ def run(base, ynames, phase_no, scope="all", write_lists=True, clsfield="class")
     Y, Z = ynames
     R = [r for r in rows_all[base] if scope == "all" or r["kind"] == "hadith"]
     N = len(R)
-    out = os.path.join(OUTROOT, f"phase{phase_no}_{base}" + ("" if scope == "all" else "_" + scope))
+    out = os.path.join(OUTROOT, f"phase{phase_no}_{base}" + ("" if scope == "all" else "_" + scope) + ("" if clsfield == "class" else "_" + clsfield.replace("_class", "")))
     os.makedirs(out + "/lists", exist_ok=True)
     NUM = {"base": base, "targets": ynames, "scope": scope, "n": N, "generated": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "classfield": clsfield}
     checks = []
@@ -261,6 +275,36 @@ def run(base, ynames, phase_no, scope="all", write_lists=True, clsfield="class")
         "disagree (different class, both graded)": len(both) - sum(pm[(c, c)] for c in "SHOD")}
     NUM["named_disagreements"] = named
     disagree = [r for r in both if r["albani_class"] != r["arnaut_class"]]
+    # ------------------------------------------------ extra voices (v4): Azami, Muqbil (2 books), Suhaib, Mahir, Ma'alim's own printed grade
+    voice_names = sorted({v for r in R for v in r["extra_voices"]})
+    vsum = {}
+    for v in voice_names:
+        rv = [r for r in R if v in r["extra_voices"]]
+        fam_c = collections.Counter(r["extra_voices"][v][0] for r in rv)
+        cl_c = collections.Counter(fcls(r["extra_voices"][v][0]) for r in rv)
+        vs = collections.Counter((r["class"], fcls(r["extra_voices"][v][0])) for r in rv)
+        incl = all(f in ("INCLUDED_L", "DAIF") for f in fam_c)       # inclusion-only collection (no grade per hadith)
+        vsum[v] = {"entries": len(rv), "inclusion_only": incl, "families": dict(fam_c), "classes": {c: cl_c[c] for c in CLASSES},
+                   "combined_class_x_voice_class": {a: {b: vs[(a, b)] for b in CLASSES} for a in CLASSES},
+                   "voice_lifts_combined_to_L": sum(1 for r in rv if r["class"] not in "SH" and fcls(r["extra_voices"][v][0]) in "SH"),
+                   "voice_da_if_while_combined_L": sum(1 for r in rv if r["class"] in "SH" and fcls(r["extra_voices"][v][0]) == "D"),
+                   # explicit voices: same class as the benchmark; inclusion voices: the benchmark also has the hadith in L (S or H)
+                   "agree_with_combined": sum(1 for r in rv if (r["class"] in "SH") == (fcls(r["extra_voices"][v][0]) in "SH") and r["class"] != "U") if incl
+                   else sum(1 for r in rv if r["class"] == fcls(r["extra_voices"][v][0]))}
+        chk(f"voice {v}: classes add up to its {len(rv)} entries", sum(cl_c.values()) == len(rv))
+    NUM["voices"] = vsum
+    wcn = collections.Counter(r["wide_class"] for r in R)
+    NUM["wide"] = {"classes": {c: wcn[c] for c in CLASSES}, "L": wcn["S"] + wcn["H"], "DO": wcn["D"] + wcn["O"], "total": sum(wcn.values()),
+                   "moves_from_combined": {f"{a}->{b}": n for (a, b), n in sorted(collections.Counter((r["class"], r["wide_class"]) for r in R if r["class"] != r["wide_class"]).items())},
+                   "entries_with_any_extra_voice": sum(1 for r in R if any(v != "Maalim_own" for v in r["extra_voices"])),
+                   "entries_with_no_voice_at_all": sum(1 for r in R if not r["extra_voices"]),
+                   "ungraded_by_benchmark_but_voiced": sum(1 for r in R if r["class"] == "U" and r["extra_voices"])}
+    chk(f"wide classes add up to {N}", NUM["wide"]["total"] == N)
+    chk("wide: L + D' + U = N", NUM["wide"]["L"] + NUM["wide"]["DO"] + wcn["U"] == N)
+    chk("wide L is never smaller than the benchmark L", NUM["wide"]["L"] >= NUM["classes"]["combined"]["S"] + NUM["classes"]["combined"]["H"] if clsfield == "class" else True)
+    conf = [r for r in R if albani_conflict(r)]
+    NUM["albani_conflicts"] = {"entries": len(conf), "by_primary_rung": dict(collections.Counter(r["albani_rung"].split("_")[0] for r in conf)),
+                               "by_class_set": dict(collections.Counter("/".join(sorted({fcls(f) for k, f in r["albani_alts"]})) for r in conf))}
     chk("named disagreement identity", named["agree (same class, both graded)"] + named["disagree (different class, both graded)"] == len(both))
     # AND / OR of the two scholars, per class
     sc_and_or = {}
@@ -504,8 +548,9 @@ def run(base, ynames, phase_no, scope="all", write_lists=True, clsfield="class")
     intro = (f"BASE = {SHORT[base]} ({N} entries{'' if scope == 'all' else ', hadith entries only'}); targets: {SHORT[Y]} and {SHORT[Z]}.\n"
              "Benchmark: a hadith is sahih/hasan when Albani and/or Arna'ut grade it so (either one is enough); L = sahih family + hasan family (lenient), "
              "D' = da'if + other verdicts, U = ungraded/awaiting; L + D' + U = the whole set.\n"
-             "Evidence rungs: A2 Albani's Riyad file, A3 Albani's Mishkat label, A1 Sahihayn-inferred; N2 Arna'ut's footnote in the Abu Dawud/Ibn Majah/Nasa'i editions "
-             "(text-matched narration), N1 Sahihayn-inferred.\nStatuses: IN = same hadith found (same Companion, confirmed or probable); OTHER COMPANION = the wording matches but the Companion differs "
+             "Evidence rungs - Albani: A2 his Riyad file, A3 his Mishkat label, A4 his printed grade in Sahih al-Jami' (text-matched), A5 inclusion in his Silsila Sahiha (sahih unless the closing verdict reads hasan), "
+             "A1 Sahihayn-inferred; Arna'ut: N2 his footnote on the text-matched narration in the Sunan editions (Abu Dawud, Ibn Majah, Nasa'i, Tirmidhi - al-Risalah), N3 his footnote on the matched narration in "
+             "Musnad Ahmad (al-Risalah), N1 Sahihayn-inferred. Extra voices (shown per hadith, NOT part of the benchmark): Azami, Muqbil (2 books), Suhaib, Mahir, Ma'alim's own grade.\nStatuses: IN = same hadith found (same Companion, confirmed or probable); OTHER COMPANION = the wording matches but the Companion differs "
              "(counted as IN only in the BROAD regions); UNRES = weaker resemblance (strict view: also the other-Companion matches); OUT = nothing comparable found.\n"
              "Match lines: 'words matching' = share of ALL words of both narrations that line up in order (100% = identical wording); 'shorter text found' = share of the shorter narration "
              "found in order inside the longer one (100% = pure excerpt); source numbers = the Bukhari/Muslim (and other) hadith numbers printed by Riyad (al-Fahl takhrij) and Ma'alim.")
@@ -536,6 +581,15 @@ def run(base, ynames, phase_no, scope="all", write_lists=True, clsfield="class")
                                + ("same-Companion IN only" if variant == "strict" else "same Companion or text match with another Companion")
                                + f"). Grades are those of the {SHORT[T]} entry itself.\n" + intro.split("\n", 1)[1], rows_l, other, f"remaining {SHORT[T]} / {GROUP_NAME[g]}")
                     nfiles += 1
+        write_list(f"{out}/lists/albani_source_conflicts.txt", f"{SHORT[base]}: hadith where Albani's own sources (Riyad file / Mishkat label / Sahih al-Jami' / Silsila) give different classes", intro, conf, ynames, "Albani source conflicts")
+        index.append(("albani_source_conflicts.txt", "Albani's sources disagree", "A2/A3/A4/A5", len(conf)))
+        nfiles += 1
+        # a voice 'crosses the lenient line' when the benchmark puts the hadith in L (sahih/hasan) and the voice calls it da'if/other, or the benchmark says da'if/other and the voice says sahih/hasan
+        vdis = [r for r in R if r["class"] != "U" and any(fcls(f) != "U" and ((r["class"] in "SH") != (fcls(f) in "SH")) for v, (f, raw) in r["extra_voices"].items())]
+        write_list(f"{out}/lists/extra_voices_disagree_with_benchmark.txt", f"{SHORT[base]}: hadith where an extra voice (Azami / Muqbil / Suhaib / Mahir / Ma'alim's own grade) is on the other side of the lenient line from the Albani/Arna'ut benchmark", intro, vdis, ynames, "extra voices disagree")
+        index.append(("extra_voices_disagree_with_benchmark.txt", "extra graders differ from the benchmark", "voices", len(vdis)))
+        nfiles += 1
+        NUM["voice_disagreement_entries"] = len(vdis)
         write_list(f"{out}/lists/disagreements_albani_vs_arnaut.txt", f"{SHORT[base]}: hadith graded by BOTH Albani and Arna'ut with different classes", intro, disagree, ynames, "grade disagreements")
         index.append(("disagreements_albani_vs_arnaut.txt", "graded by both, different classes", "Albani vs Arna'ut", len(disagree)))
         nfiles += 1
@@ -579,16 +633,17 @@ def run(base, ynames, phase_no, scope="all", write_lists=True, clsfield="class")
             return [st4(r, T_), "", "", "", "", ""]
         return [st4(r, T_), round(100 * q["both"], 1), round(100 * q["exc"], 1), rel_of(q), q["cmp"], q["num"]]
 
-    cols = ["id", "label", "where", "class", "lenient", "combined_family", "albani_family", "albani_rung", "albani_raw", "arnaut_family", "arnaut_rung", "arnaut_raw", "pair",
-            "sources", "cell", "cat16_flags", "status_" + Y, "id_" + Y, "score_" + Y, "status_" + Z, "id_" + Z, "score_" + Z] + [f"{k}_{T_}" for T_ in (Y, Z) for k in ("state", "words_pct", "shorter_pct", "relation", "companion", "numbers")] + ["kind", "sunan_matches", "text"]
+    cols = ["id", "label", "where", "class", "lenient", "combined_family", "albani_family", "albani_rung", "albani_raw", "arnaut_family", "arnaut_rung", "arnaut_raw", "pair", "wide_family", "wide_class", "extra_voices", "albani_alts",
+            "sources", "cell", "cat16_flags", "status_" + Y, "id_" + Y, "score_" + Y, "status_" + Z, "id_" + Z, "score_" + Z] + [f"{k}_{T_}" for T_ in (Y, Z) for k in ("state", "words_pct", "shorter_pct", "relation", "companion", "numbers")] + ["kind", "sunan_matches", "voice_matches", "text"]
     with open(f"{out}/master.csv", "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
         w.writerow(cols)
         for r in R:
             c16 = ",".join(k for k, v in cat16(r["_f"]).items() if v)
             w.writerow([r["id"], ident(r), where(r), r["_c"], r["lenient"], r["combined_family"], r["albani_family"], r["albani_rung"], clean(r["albani_raw"]), r["arnaut_family"], r["arnaut_rung"],
-                        r["arnaut_raw"], r["pair"], ",".join(r["sources"]), part_of(r["_f"]), c16, r["status_" + Y], r["id_" + Y], r["score_" + Y], r["status_" + Z], r["id_" + Z], r["score_" + Z],
-                        *[v for T_ in (Y, Z) for v in qcols(r, T_)], r["kind"], " ; ".join(r["sunan_matches"]), clean(r["text"])])
+                        r["arnaut_raw"], r["pair"], r["wide_family"], r["wide_class"],
+                        "; ".join(f"{k}: {v[0]} ({clean(v[1])})" for k, v in r["extra_voices"].items()), "; ".join(f"{k}={f}" for k, f in r["albani_alts"]), ",".join(r["sources"]), part_of(r["_f"]), c16, r["status_" + Y], r["id_" + Y], r["score_" + Y], r["status_" + Z], r["id_" + Z], r["score_" + Z],
+                        *[v for T_ in (Y, Z) for v in qcols(r, T_)], r["kind"], " ; ".join(r["sunan_matches"]), " ; ".join(r.get("voice_matches", [])), clean(r["text"])])
     NUM["checks"] = [{"check": a, "ok": b, "detail": c} for a, b, c in checks]
     NUM["checks_failed"] = [a for a, b, c in checks if not b]
     json.dump(NUM, open(f"{out}/numbers.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
