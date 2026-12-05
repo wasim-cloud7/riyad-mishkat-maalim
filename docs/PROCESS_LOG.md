@@ -86,6 +86,38 @@ What was done, in order, and every problem found with how it was handled. Dates 
 | 25 | The label "100% (identical wording)" was printed for the "shorter text found" bands too | misleading | band labels now differ for the two measures |
 | 26 | A rounded percentage in the CSV could straddle a band edge | independent recount could differ | the CSV also carries the unrounded fractions used for the bands |
 
+## 2026-12-02 to 2026-12-05: v4 (Stage 2: your Drive library; your messages of 27 and 30 November)
+
+26. Inventoried your Drive "Books" folder and downloaded what the connector allows (10 MB per file, text exports): the four Sunan (al-Risalah), Musnad Ahmad, Tirmidhi al-Risalah, Muwatta, Albani's Sahih al-Jami' and Silsila Sahiha, Azami, Muqbil (two books), Suhaib, Mahir al-Fahl's Muntakhab. The Bukhari and Muslim files turned out to be text-less shells and Sahih Kutub Tisa is over the download limit.
+27. Parsed Musnad Ahmad (al-Risalah, 45 volumes, 27,617 of 27,647 hadith; 30 numbers missing) with the Sunan parser and footnote classifier (`hm_ahmad.py`) and matched Riyad, Mishkat and Ma'alim to it by text (`hm_ahmad_match.py`): Arna'ut rung N3.
+28. Parsed the footnotes of Tirmidhi al-Risalah (4,300 numbered entries, `hm_tirmidhi2.py`) and joined them to the Sunan rung N2.
+29. Parsed Sahih al-Jami' (8,205 entries) and the Silsila Sahiha (3,664 entries) (`hm_albani_coll.py`) and wrote the generic text matcher with a "matn" mode and an excerpt route (`hm_match_collection.py`): Albani rungs A4 and A5.
+30. Parsed the grader collections (`hm_graders.py`): Azami 15,837, Muqbil 4,485 and 1,670, Suhaib 16,663, Mahir 48; matched them to the three books; read Suhaib's own definition of "sahih" before deciding how inclusion counts (decision 26).
+31. Rebuilt the master tables (`hm_masters.py`): both ladders, the extra voices, the wide benchmark, the voice-derived sources, the classes.
+32. Extended the counting engine, report, run and verify scripts for the voices and the wide benchmark; re-ran Phases 2, 3 and 4 (all numbered entries), the hadith scope of 3 and 4, and the three wide runs: 461 or 462 reconciliation checks each, no failure; `hm_verify.py` recounts 314 comparisons independently, all pass.
+33. Wrote `hm_phase1.py`: Phase 1a, 1b and 1c rebuilt under L, D' and U, the 16 categories and the completion cells for every grade group; 42 checks, and `hm_verify_phase1.py` recounts 30,427 comparisons independently, all pass.
+34. Compared v3 and v4: the matching counts are identical; the grade columns differ because of the extra evidence and the erratum (Riyad: S 1,690 to 1,747, ungraded 67 to 15; Ma'alim ungraded 429 to 169; Mishkat ungraded 987 to 523).
+35. Persisted v4: scripts, outputs (list folders archived as `lists.tar.xz`), the docs, Notion and Dropbox; files sent to you in parts.
+
+### Problems found in this stretch and how they were handled
+
+| # | problem | effect | handling |
+| ---: | --- | --- | --- |
+| 27 | The label reader counted "sahih / hasan bi-shawahidihi" as da'if ("واه" inside "شواهد") | v1 to v3 grade columns wrong for Riyad F#471 and F#485 (D instead of S), 7 Mishkat labels and 1 Ma'alim row | whole-word match for "واه"; "li-shawahidihi, bi-shawahidihi, li-shahid, bi-ma qablahu" read as li-ghayrihi; erratum in `METHOD_V4.md` section 12; Phase 1b's own v1 report was not affected |
+| 28 | When two voices had equal rank the combined family depended on list order | the strict-sahih flag was unstable (li-ghayrihi against plain sahih) | tie-break prefers the plain verdict (decision 27) |
+| 29 | Suhaib's inclusion was first read as strict sahih | would have overstated strict sahih | his definition read: inclusion = lenient L; records marked "(ضعيف)" = da'if voice (decision 26) |
+| 30 | Voice-derived sources were first added to every entry without its own source | changed 25 rows beyond the P11 entries | restricted to entries with no source at all (decision 28) |
+| 31 | The "agrees with the benchmark" column was meaningless for inclusion-only voices | misleading column | redefined (the benchmark is also in L) |
+| 32 | The Bukhari / Muslim audit against the codes of Suhaib and Sahih al-Jami' was noisy (their code lists are variant-specific) | would have produced false corrections | kept as a diagnostic column only (`bm_audit`) |
+| 33 | Phase 1 table headings used raw bucket keys, and the column legend line too | hard to read | readable heading names, legend fixed |
+
+### Environment limits met (for the audit trail)
+
+- Google Drive downloads are limited to 10 MB per file; Bukhari and Muslim have no text layer; PDFs without text need vision.
+- Notion cannot receive file uploads, so Notion holds pages and summaries and the files live in GitHub and Dropbox; Dropbox `create_file` is text only and does not overwrite, so each Dropbox document has a dated file name.
+- The GitHub CLI token is invalid, but `git push` works; large pushes were split into three commits.
+- Your usage limit was reached several times; work resumed from checkpoints (WIP scripts were committed before the outputs were regenerated).
+
 ## Still open
 
-See `DECISIONS_AND_OPEN_QUESTIONS.md`: the 16-category reading, grade-class placement, the meaning of "source numbering", the broadened IN as headline or not, wording bands, a footnoted Arna'ut Riyad edition, the two grading conflicts (F#947, F#1021), the wording rule, repository visibility, the extra grading voices and Stage 2.
+See `DECISIONS_AND_OPEN_QUESTIONS.md` (13 questions): the 16-category reading, grade-class placement, a footnoted Arna'ut Riyad edition, the two grading conflicts (F#947, F#1021), the wording rule, repository visibility, the wide benchmark as headline or not, entries with no recorded source, the meaning of "source numbering", the headline view, wording bands, how inclusion-only voices count, and the library items still missing (Bukhari and Muslim by vision, Sahih Kutub Tisa, Hassani, al-Shami, PDF-only collections).
